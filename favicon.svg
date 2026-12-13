@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="카드플랜">
+  <rect width="64" height="64" rx="14" fill="#1d4e89"/>
+  <rect x="12" y="20" width="40" height="26" rx="5" fill="#f7f9fc"/>
+  <rect x="12" y="26" width="40" height="5" fill="#b4622a"/>
+  <rect x="17" y="37" width="12" height="4" rx="2" fill="#1d4e89" opacity=".55"/>
+  <rect x="33" y="37" width="8" height="4" rx="2" fill="#1d4e89" opacity=".3"/>
+</svg>

@@ -1,0 +1,19 @@
+{
+  "name": "카드플랜 — 연말정산 25% 문턱 & 12월 막차 카드 최적화",
+  "short_name": "카드플랜",
+  "description": "2026년 귀속 신용카드 등 소득공제를 계산하고 12월 남은 지출의 최적 결제 배분을 알려 주는 무료 계산기.",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#1d4e89",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
