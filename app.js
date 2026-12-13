@@ -247,10 +247,10 @@
     var notes = [];
     if (plan.optimized.gap > 0) {
       notes.push('문턱을 넘지 못하면 결제수단을 바꿔도 공제는 0원입니다. 문턱 ' + E.fmtMan(plan.optimized.gap) + '이 남아 있습니다.');
-    } else if (a.credit > 0) {
+    } else if (a.credit > 0 && plan.deltaDeduction > 0) {
       notes.push('12월 지출 중 <b>' + E.fmtMan(a.credit) + '은 신용카드</b>로 채우세요. 문턱(25%)은 공제율이 낮은 신용카드 사용분부터 차감되기 때문입니다.');
     }
-    if (a.debit > 0) {
+    if (a.debit > 0 && plan.deltaDeduction > 0) {
       notes.push('문턱을 넘긴 <b>' + E.fmtMan(a.debit) + '은 체크카드·현금영수증</b>이 좋습니다. 신용카드 15%의 두 배인 30%가 공제됩니다.');
     }
     if ((a.market + a.transit) > 0) {
@@ -294,7 +294,7 @@
     var extraTail;
     if (base.extraApplied >= base.extraCap) extraTail = ' (포화)';
     else if (base.remainingExtra > 0) extraTail = ' (여유 ' + E.fmtMan(base.remainingExtra) + ')';
-    else extraTail = ' (초과분 없음)';
+    else extraTail = ' (여유 없음)';
     setText('val-extra', E.fmtMan(base.extraApplied) + ' / ' + E.fmtMan(base.extraCap) + extraTail);
 
     /* 결제수단별 내역 */
