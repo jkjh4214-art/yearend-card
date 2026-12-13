@@ -263,7 +263,11 @@
       if (u.amount > 0 && u.amount < plan.spend) {
         notes.push('한도 때문에 <b>' + E.fmtMan(u.amount) + '까지만</b> 공제가 늘고, 그 뒤 ' + E.fmtMan(plan.spend - u.amount) + '은 공제에 반영되지 않습니다.');
       }
-      notes.push('한도 여유: 기본한도 ' + E.fmtMan(base.remainingBase) + ' + 추가한도 ' + E.fmtMan(base.remainingExtra) + ' (현재 기준)');
+      if (base.excess <= 0) {
+        notes.push('한도: 기본한도 여유 ' + E.fmtMan(base.remainingBase) + '. 기본한도(' + E.fmtMan(base.baseLimit) + ')를 넘는 사용분이 생기면 전통시장·대중교통으로 추가한도(최대 ' + E.fmtMan(base.extraCap) + ')가 열립니다.');
+      } else {
+        notes.push('한도 여유: 기본한도 ' + E.fmtMan(base.remainingBase) + ' + 추가한도 ' + E.fmtMan(base.remainingExtra) + ' (현재 기준)');
+      }
     }
     if (saturated || saturatedAfter) {
       notes.push('한도가 찼으므로 12월에는 <b>적립·할인·캐시백</b>이 큰 카드나 페이가 실질적으로 더 이득입니다.');
@@ -293,6 +297,7 @@
       (base.remainingBase > 0 ? ' (여유 ' + E.fmtMan(base.remainingBase) + ')' : ' (포화)'));
     var extraTail;
     if (base.extraApplied >= base.extraCap) extraTail = ' (포화)';
+    else if (base.excess <= 0) extraTail = ' (기본한도 넘으면 최대 ' + E.fmtMan(base.extraCap) + ')';
     else if (base.remainingExtra > 0) extraTail = ' (여유 ' + E.fmtMan(base.remainingExtra) + ')';
     else extraTail = ' (여유 없음)';
     setText('val-extra', E.fmtMan(base.extraApplied) + ' / ' + E.fmtMan(base.extraCap) + extraTail);
