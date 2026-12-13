@@ -343,8 +343,9 @@
     var transitBudget = Math.min(num(plan.transit), Math.max(0, R - marketBudget));
     var flexible = Math.max(0, R - marketBudget - transitBudget);
 
-    // 문턱을 신용카드로 먼저 채운다
-    var creditFill = Math.min(flexible, Math.max(0, base.threshold - base.buckets.credit));
+    // 문턱을 신용카드로 먼저 채운다 — 단, 이미 체크·현금 등으로 문턱을 넘었다면 신용카드 배분은 0
+    var remainingThreshold = Math.max(0, base.threshold - base.total);
+    var creditFill = Math.min(flexible, remainingThreshold);
     var debitAdd = flexible - creditFill;
 
     var after = calc({
@@ -386,7 +387,9 @@
       deltaVsAllCredit: after.deduction - allCredit.deduction,
       thresholdAfter: after.threshold,
       gapAfter: after.gap,
-      metAfter: after.thresholdMet
+      metAfter: after.thresholdMet,
+      thresholdMetBefore: base.thresholdMet,
+      thresholdFilledByCredit: creditFill
     };
   }
 

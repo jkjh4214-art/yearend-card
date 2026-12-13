@@ -247,6 +247,9 @@
     var notes = [];
     if (plan.optimized.gap > 0) {
       notes.push('문턱을 넘지 못하면 결제수단을 바꿔도 공제는 0원입니다. 문턱 ' + E.fmtMan(plan.optimized.gap) + '이 남아 있습니다.');
+    }
+    if (plan.thresholdMetBefore && a.credit === 0 && plan.spend > 0 && plan.deltaDeduction > 0) {
+      notes.push('이미 체크·현금 사용으로 <b>25% 문턱을 넘었습니다.</b> 12월 ' + E.fmtMan(plan.spend) + '은 전부 체크카드·현금영수증으로 쓰세요. 신용카드는 15%만 공제되지만 체크·현금은 30%입니다.');
     } else if (a.credit > 0 && plan.deltaDeduction > 0) {
       notes.push('12월 지출 중 <b>' + E.fmtMan(a.credit) + '은 신용카드</b>로 채우세요. 문턱(25%)은 공제율이 낮은 신용카드 사용분부터 차감되기 때문입니다.');
     }
