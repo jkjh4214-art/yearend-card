@@ -206,7 +206,8 @@ section.block { padding: clamp(28px, 5vw, 50px) 0; }
 .card-pad { padding: clamp(18px, 3vw, 26px); }
 
 /* ── 입력 폼 ──────────────────────────────────────────── */
-.calc-layout { display: grid; gap: 20px; }
+.calc-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.calc-form-wrap, .result, .card { min-width: 0; }
 @media (min-width: 920px) {
   .calc-layout { grid-template-columns: 392px minmax(0, 1fr); align-items: start; }
 }
@@ -370,7 +371,7 @@ select:focus, input:focus {
 
 /* 한도 현황 */
 .limits { display: grid; gap: 10px; }
-.limit-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.limit-row { display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .limit-row .l-name { font-size: .8rem; font-weight: 700; color: var(--ink-2); }
 .limit-bar { height: 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
 .limit-bar i { display: block; height: 100%; background: var(--brand); }
