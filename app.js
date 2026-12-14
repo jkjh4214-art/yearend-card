@@ -103,6 +103,9 @@
       setText('kpi-deduction-sub', '-');
       setText('kpi-saving-sub', '-');
       setText('kpi-extra-sub', '전액 신용카드 대비');
+      cardReady = false;
+      lastResult = null;
+      clearCard();
       return;
     }
 
@@ -313,6 +316,8 @@
       base: base, plan: plan, rate: rate, baseSaving: baseSaving,
       optSaving: optSaving, allSaving: allSaving
     };
+    cardReady = true;
+    drawCard(lastResult);
   }
 
   function diffText(delta) {
@@ -367,6 +372,257 @@
     $('bd-body').innerHTML = rows.join('');
 
     setText('updated-note', '지금까지 사용액 기준입니다. 2026년 12월 13일 확인한 조세특례제한법 제126조의2 적용 · 국외 사용분과 자동차 구입 등은 제외됩니다.');
+  }
+
+  /* ── 결과 이미지 카드 (Canvas) ───────────────────────
+     입력값은 브라우저 밖으로 나가지 않는다. 캔버스로만 그린다. */
+  var CARD_FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+  var cardReady = false;
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function fitFont(ctx, text, max, size, weight) {
+    var s = size;
+    var w = weight || '700';
+    do {
+      ctx.font = w + ' ' + s + 'px ' + CARD_FONT;
+      s -= 1;
+    } while (ctx.measureText(text).width > max && s > 15);
+  }
+
+  function wrapLines(ctx, text, max, size, weight) {
+    ctx.font = (weight || '600') + ' ' + size + 'px ' + CARD_FONT;
+    var words = String(text).split(' ');
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      var next = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(next).width > max && cur) { lines.push(cur); cur = w; }
+      else cur = next;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function cardCanvas() {
+    var cv = $('card-canvas');
+    if (!cv || !cv.getContext) return null;
+    var ctx = cv.getContext('2d');
+    return ctx ? { cv: cv, ctx: ctx } : null;
+  }
+
+  function cardBackground(ctx, W, H) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#f5f7fb';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#e9f0fa';
+    ctx.beginPath(); ctx.arc(950, 90, 250, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1d4e89';
+    roundRect(ctx, 64, 64, 68, 68, 20); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 40px ' + CARD_FONT;
+    ctx.fillText('카', 84, 113);
+    ctx.fillStyle = '#16202c';
+    ctx.font = '800 34px ' + CARD_FONT;
+    ctx.fillText('카드플랜', 152, 108);
+    ctx.fillStyle = '#5d6b7d';
+    ctx.font = '600 19px ' + CARD_FONT;
+    ctx.fillText('연말정산 카드 소득공제 · 2026년 귀속', 152, 138);
+  }
+
+  function clearCard() {
+    var c = cardCanvas();
+    if (!c) return;
+    var ctx = c.ctx;
+    var W = c.cv.width || 1080, H = c.cv.height || 1350;
+    cardBackground(ctx, W, H);
+    ctx.fillStyle = '#5d6b7d';
+    ctx.font = '700 34px ' + CARD_FONT;
+    ctx.fillText('총급여와 카드 사용액을 입력하면', 64, 250);
+    ctx.fillText('결과 이미지 카드가 만들어집니다.', 64, 306);
+  }
+
+  function drawCard(last) {
+    var c = cardCanvas();
+    if (!c) return;
+    var ctx = c.ctx;
+    var W = c.cv.width || 1080, H = c.cv.height || 1350;
+    var base = last.base, plan = last.plan, a = plan.allocation;
+
+    cardBackground(ctx, W, H);
+
+    /* 핵심 수치 */
+    ctx.fillStyle = '#5d6b7d';
+    ctx.font = '700 26px ' + CARD_FONT;
+    ctx.fillText(plan.spend > 0 ? '12월 배분 반영 소득공제' : '예상 소득공제', 64, 224);
+    ctx.fillStyle = '#1d4e89';
+    ctx.font = '800 66px ' + CARD_FONT;
+    ctx.fillText(E.fmtMan(plan.spend > 0 ? plan.optimized.deduction : base.deduction), 64, 300);
+
+    ctx.fillStyle = '#3c4857';
+    fitFont(ctx, '총급여 ' + E.fmtMan(base.gross) + ' · 자녀 ' +
+      (base.children >= 2 ? '2명 이상' : base.children + '명') +
+      ' · 기본한도 ' + E.fmtMan(base.baseLimit), 950, 24, '500');
+    ctx.fillText('총급여 ' + E.fmtMan(base.gross) + ' · 자녀 ' +
+      (base.children >= 2 ? '2명 이상' : base.children + '명') +
+      ' · 기본한도 ' + E.fmtMan(base.baseLimit), 64, 348);
+
+    /* 수치 카드 3개 */
+    var gain = last.optSaving.total - last.baseSaving.total;
+    var savingNow = plan.spend > 0 ? last.optSaving : last.baseSaving;
+    var tiles = [
+      ['25% 문턱', base.thresholdMet ? '+' + E.fmtMan(base.over) : E.fmtMan(base.gap) + ' 남음',
+        '문턱 ' + E.fmtMan(base.threshold)],
+      ['예상 절세', E.fmtMan(savingNow.total), '한계세율 ' + E.fmtPct(last.rate * 1.1, 0) + ' (지방세 포함)'],
+      ['12월 배분으로 더', gain > 0 ? '+' + E.fmtMan(gain) : '0원', '12월 지출 ' + E.fmtMan(plan.spend)]
+    ];
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, 64, 388, 952, 236, 24); ctx.fill();
+    ctx.strokeStyle = '#dde3ec'; ctx.lineWidth = 2;
+    roundRect(ctx, 64, 388, 952, 236, 24); ctx.stroke();
+    tiles.forEach(function (t, i) {
+      var x = 100 + i * 312;
+      ctx.fillStyle = '#6b7889';
+      ctx.font = '700 20px ' + CARD_FONT;
+      ctx.fillText(t[0], x, 438);
+      ctx.fillStyle = i === 2 ? '#b4622a' : (i === 0 ? '#1d4e89' : '#16202c');
+      fitFont(ctx, t[1], 280, 40, '800');
+      ctx.fillText(t[1], x, 496);
+      ctx.fillStyle = '#6b7889';
+      fitFont(ctx, t[2], 280, 19, '500');
+      ctx.fillText(t[2], x, 542);
+    });
+
+    /* 12월 배분 */
+    ctx.fillStyle = '#16202c';
+    ctx.font = '800 29px ' + CARD_FONT;
+    ctx.fillText('12월 최적 배분', 64, 700);
+
+    var rows = [];
+    if (plan.spend > 0) {
+      if (a.credit > 0) rows.push(['신용카드 (15%)', E.fmtMan(a.credit)]);
+      if (a.debit > 0) rows.push(['체크카드·현금영수증 (30%)', E.fmtMan(a.debit)]);
+      if (a.market > 0) rows.push(['전통시장 (40%)', E.fmtMan(a.market)]);
+      if (a.transit > 0) rows.push(['대중교통 (40%)', E.fmtMan(a.transit)]);
+      rows.push(['12월 지출 합계', E.fmtMan(plan.spend)]);
+    } else {
+      rows.push(['12월에 쓸 돈', '미입력']);
+    }
+    rows.push(['12월 배분 후 소득공제', E.fmtMan(plan.optimized.deduction)]);
+    rows.push(['지금까지 사용액 기준 공제', E.fmtMan(base.deduction)]);
+
+    rows.forEach(function (r, i) {
+      var y = 752 + i * 48;
+      ctx.fillStyle = '#5d6b7d';
+      fitFont(ctx, r[0], 620, 23, '500');
+      ctx.fillText(r[0], 64, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#16202c';
+      fitFont(ctx, r[1], 300, 24, '800');
+      ctx.fillText(r[1], 1016, y);
+      ctx.textAlign = 'left';
+    });
+
+    /* 한 줄 정리 */
+    var advice;
+    if (!base.thresholdMet && plan.metAfter) {
+      advice = '12월 지출로 25% 문턱을 넘습니다. 문턱까지 ' + E.fmtMan(base.gap) + '은 신용카드로 채우세요.';
+    } else if (!plan.metAfter && plan.spend > 0) {
+      advice = '12월 지출로는 문턱을 넘지 못합니다. 이번 달 카드 사용은 적립·할인 혜택을 보세요.';
+    } else if (base.remainingBase <= 0 && base.remainingExtra <= 0) {
+      advice = '소득공제 한도를 다 채웠습니다. 12월은 적립·할인·캐시백이 큰 카드가 이득입니다.';
+    } else if (plan.deltaVsAllCredit > 0) {
+      advice = '전액 신용카드로 쓸 때보다 절세액이 ' + E.fmtMan(E.saving(plan.deltaVsAllCredit, last.rate).total) + ' 더 큽니다.';
+    } else if (plan.deltaDeduction > 0) {
+      advice = '12월 ' + E.fmtMan(plan.spend) + '을 이렇게 나누면 소득공제가 ' + E.fmtMan(plan.deltaDeduction) + ' 늘어납니다.';
+    } else if (plan.spend === 0) {
+      advice = '12월에 쓸 돈을 입력하면 어디로 보내야 공제가 커지는지 알려 드립니다.';
+    } else {
+      advice = '지금 조건에서는 12월 카드 사용이 소득공제를 늘리지 않습니다.';
+    }
+    var adviceSize = 23;
+    var adviceLines = wrapLines(ctx, advice, 880, adviceSize, '600');
+    if (adviceLines.length > 2) {
+      adviceSize = 20;
+      adviceLines = wrapLines(ctx, advice, 880, adviceSize, '600');
+    }
+    ctx.fillStyle = '#eef4fb';
+    roundRect(ctx, 64, 1016, 952, 104, 18); ctx.fill();
+    ctx.fillStyle = '#1d4e89';
+    ctx.font = '800 21px ' + CARD_FONT;
+    ctx.fillText('한 줄 정리', 88, 1052);
+    ctx.fillStyle = '#27323f';
+    ctx.font = '600 ' + adviceSize + 'px ' + CARD_FONT;
+    adviceLines.slice(0, 2).forEach(function (ln, i) {
+      ctx.fillText(ln, 88, 1086 + i * 30);
+    });
+
+    /* 하단 */
+    ctx.strokeStyle = '#dde3ec';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(64, 1180); ctx.lineTo(1016, 1180); ctx.stroke();    ctx.fillStyle = '#3c4857';
+    ctx.font = '600 21px ' + CARD_FONT;
+    ctx.fillText('2026년 귀속 · 조세특례제한법 제126조의2 · 국세청 안내 기준', 64, 1222);
+    ctx.fillStyle = '#6b7889';
+    ctx.font = '500 19px ' + CARD_FONT;
+    ctx.fillText('실제 환급액은 부양가족·다른 공제에 따라 달라집니다.', 64, 1256);
+    ctx.fillStyle = '#9aa5b4';
+    ctx.font = '500 19px ' + CARD_FONT;
+    ctx.fillText('jkjh4214-art.github.io/yearend-card', 64, 1292);
+  }
+
+  function cardFileName() {
+    var base = lastResult && lastResult.base;
+    var tag = base && base.thresholdMet ? '문턱넘김' : '문턱미달';
+    return '카드플랜-결과-' + tag + '.png';
+  }
+
+  function canShareFiles() {
+    try {
+      if (!navigator || !navigator.canShare || typeof File !== 'function') return false;
+      var probe = new File([new Blob([new Uint8Array(1)])], 'x.png', { type: 'image/png' });
+      return !!navigator.canShare({ files: [probe] });
+    } catch (e) { return false; }
+  }
+
+  function saveCard(okMsg) {
+    var c = cardCanvas();
+    if (!c || !cardReady) { toast('총급여를 입력하면 이미지를 만들 수 있습니다'); return; }
+    var name = cardFileName();
+    var done = function () { toast(okMsg || ('결과 이미지를 저장했습니다. (' + name + ')')); };
+    var fail = function () { toast('이미지 저장이 막혔습니다. 화면을 캡처해 주세요.'); };
+    if (c.cv.toBlob) {
+      c.cv.toBlob(function (blob) {
+        if (!blob) { fail(); return; }
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        done();
+      }, 'image/png');
+      return;
+    }
+    try {
+      var data = c.cv.toDataURL('image/png');
+      var a2 = document.createElement('a');
+      a2.href = data;
+      a2.download = name;
+      document.body.appendChild(a2);
+      a2.click();
+      document.body.removeChild(a2);
+      done();
+    } catch (e) { fail(); }
   }
 
   /* ── 공유 링크 ───────────────────────────────────────── */
@@ -511,6 +767,37 @@
     $('copy-link').addEventListener('click', function () {
       copyText(shareUrl(), '조건이 담긴 링크를 복사했습니다');
     });
+
+    /* 결과 이미지 저장·공유 */
+    if (has('save-image')) {
+      $('save-image').addEventListener('click', function () { saveCard(); });
+    }
+    if (has('share-image')) {
+      var shareBtn = $('share-image');
+      if (canShareFiles()) shareBtn.hidden = false;
+      shareBtn.addEventListener('click', function () {
+        var c = cardCanvas();
+        if (!c || !c.cv.toBlob || !cardReady) {
+          toast('총급여를 입력하면 이미지를 공유할 수 있습니다');
+          return;
+        }
+        c.cv.toBlob(function (blob) {
+          if (!blob) return;
+          var file = new File([blob], cardFileName(), { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({
+              files: [file],
+              title: '카드플랜 — 2026 연말정산 카드 소득공제',
+              text: lastResult ? E.summaryText(lastResult.base, {
+                taxRate: lastResult.rate, plan: lastResult.plan, url: shareUrl()
+              }) : '카드플랜'
+            }).catch(function () {});
+          } else {
+            saveCard('공유가 안 되는 브라우저라 이미지로 저장했습니다.');
+          }
+        }, 'image/png');
+      });
+    }
 
     $('theme-toggle').addEventListener('click', function () {
       var root = document.documentElement;

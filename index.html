@@ -15,7 +15,7 @@
 <link rel="canonical" href="https://jkjh4214-art.github.io/yearend-card/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261213d">
+<link rel="stylesheet" href="styles.css?v=20261214a">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="카드플랜 CardPlan">
@@ -469,6 +469,21 @@ gtag('config', 'G-3ELPQWRYY4', { anonymize_ip: true });
             </div>
             <p class="updated" id="updated-note"></p>
           </div>
+
+          <div class="card card-pad share-card" id="share-card">
+            <div class="result-top">
+              <h2>결과 이미지 카드</h2>
+              <span class="updated" style="margin:0">1080 × 1350 PNG</span>
+            </div>
+            <p class="share-lead">계산한 조건과 핵심 수치를 한 장 이미지로 만들어 카톡·맘카페에 붙일 수 있습니다. 이미지는 이 브라우저 안에서만 만들어지고 서버로 보내지 않습니다.</p>
+            <div class="share-btns">
+              <button class="btn btn-accent btn-sm" type="button" id="save-image">결과 이미지 저장</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="share-image" hidden>공유하기</button>
+            </div>
+            <div class="share-preview">
+              <canvas id="card-canvas" width="1080" height="1350" aria-label="결과 이미지 카드 미리보기"></canvas>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -724,6 +739,6 @@ gtag('config', 'G-3ELPQWRYY4', { anonymize_ip: true });
 <div class="copy-toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="engine.js?v=20261213c"></script>
-<script src="app.js?v=20261213f"></script>
+<script src="app.js?v=20261214a"></script>
 </body>
 </html>

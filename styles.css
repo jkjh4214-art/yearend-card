@@ -467,7 +467,18 @@ td.dim, th.dim { color: var(--ink-3); }
 
 .updated { font-size: .78rem; color: var(--ink-3); margin-top: 10px; }
 
+/* ── 결과 이미지 카드 ──────────────────────────────────── */
+.share-card .share-lead { font-size: .85rem; color: var(--ink-2); margin: 6px 0 12px; line-height: 1.6; }
+.share-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.share-btns .btn[hidden] { display: none; }
+.share-preview {
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2);
+  padding: 8px; display: flex; justify-content: center;
+}
+.share-preview canvas { width: 100%; max-width: 420px; height: auto; display: block; border-radius: 8px; }
+
 @media print {
+  .share-card { break-inside: avoid; }
   .site-header, .hero-actions, .form-actions, .copy-toast, .family, .site-footer { display: none !important; }
   body { background: #fff; }
   .card { box-shadow: none; }
